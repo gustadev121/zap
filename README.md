@@ -28,27 +28,27 @@
 ## Getting Started ✨
 
 ### Automated Installation
-For installing zap you can use our little [bash script](https://github.com/srevinsaju/zap/blob/main/install.sh).
+For installing zap you can use our little [bash script](https://github.com/gustadev121/zap/blob/main/install.sh).
 
 The installer requires `curl`, `grep` `jq` and `wget` (optional). Please make sure you have it installed.
 
 For system-wide installation (needs `sudo`)
 ```bash
-curl https://raw.githubusercontent.com/srevinsaju/zap/main/install.sh | sudo bash -s
+curl https://raw.githubusercontent.com/gustadev121/zap/main/install.sh | sudo bash -s
 ```
 
 **Note:** Always Check bash scripts before running as sudo. You can feel free to check out install.sh, it's safe.
 
 For local installation run
 ```bash
-curl https://raw.githubusercontent.com/srevinsaju/zap/main/install.sh | bash -s
+curl https://raw.githubusercontent.com/gustadev121/zap/main/install.sh | bash -s
 ```
 
 ### Manual Installation
 
 For system-wide installation (needs `sudo`)
 ```bash
-sudo wget https://github.com/srevinsaju/zap/releases/download/continuous/zap-amd64 -O /usr/local/bin/zap
+sudo wget https://github.com/gustadev121/zap/releases/download/continuous/zap-amd64 -O /usr/local/bin/zap
 sudo chmod +x /usr/local/bin/zap
 zap --help
 ```
@@ -56,12 +56,12 @@ zap --help
 For local installation, (requires `~/.local/bin` to be on `$PATH`)
 ```bash
 mkdir -p ~/.local/bin
-wget https://github.com/srevinsaju/zap/releases/download/continuous/zap-amd64 -O ~/.local/bin/zap
+wget https://github.com/gustadev121/zap/releases/download/continuous/zap-amd64 -O ~/.local/bin/zap
 chmod +x ~/.local/bin/zap
 zap --help
 ```
 
-> NOTE: Replace `amd64` with your machine architecture. Supported architectures are listed in the [release](https://github.com/srevinsaju/zap/releases/tag/v2-continuous) page 
+> NOTE: Replace `amd64` with your machine architecture. Supported architectures are listed in the [release](https://github.com/gustadev121/zap/releases/tag/continuous) page
 
 #### Installing AppImages
 All AppImages from the [AppImage Catalog](https://appimage.github.io) and [AppImage catalog v2](https://g.srev.in/get-appimage) can be installed using zap with their registered name.
