@@ -1,7 +1,7 @@
 #!/bin/bash
-# curl https://github.com/srevinsaju/zap/raw/main/install.sh | sh
+# curl https://github.com/gustadev121/zap/raw/main/install.sh | sh
 
-# A Bash Script to auto fetch latest release from srevinsaju/zap releases
+# A Bash Script to auto fetch latest release from gustadev121/zap releases
 
 # Error Handling
 # Pipefall instead of error checks to retain original error
@@ -21,7 +21,7 @@ echo
 
 
 # Config
-REPO="srevinsaju/zap"
+REPO="gustadev121/zap"
 
 # Architecture
 if [ -z ${ARCH+x} ]; then
