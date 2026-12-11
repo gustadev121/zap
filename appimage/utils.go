@@ -147,7 +147,18 @@ func Install(options types.InstallOptions, config config.Store) error {
 
 	targetAppImagePath := path.Join(config.LocalStore, asset.GetBaseName())
 	if options.UpdateInplace {
-		file, _ := os.CreateTemp(config.LocalStore, "temp*.AppImage")
+		file, err := os.CreateTemp(config.LocalStore, "temp*.AppImage")
+		if err != nil {
+			return err
+		}
+		// Close the file descriptor immediately. Keeping it open would leave the
+		// downloaded AppImage open for writing once it is renamed into place,
+		// causing subsequent execution (e.g. desktop/icon extraction) to fail
+		// with "text file busy".
+		err = file.Close()
+		if err != nil {
+			return err
+		}
 		tmpTargetImagePath = targetAppImagePath
 		targetAppImagePath = file.Name()
 	}
