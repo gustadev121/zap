@@ -42,6 +42,7 @@ type AppImage struct {
 	IconPath        string `json:"icon_path,omitempty"`
 	IconPathHicolor string `json:"icon_path_hicolor,omitempty"`
 	DesktopFile     string `json:"desktop_file,omitempty"`
+	Channel         string `json:"channel,omitempty"`
 	Source          Source `json:"source"`
 }
 

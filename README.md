@@ -131,6 +131,18 @@ zap upgrade --channel any      # newest release regardless of prerelease status
 
 The default channel can also be configured during `zap init` or with `Channel=` in `config.ini`.
 
+Each installed app can have its own saved channel. Set it when installing or updating the app:
+
+```bash
+zap install --channel beta element
+zap update --channel stable element
+```
+
+During `zap upgrade`, the effective channel precedence is:
+1. `zap upgrade --channel ...` (one-time override)
+2. The app's saved channel
+3. The global default channel from `config.ini`
+
 
 #### Configuration ⚙️
 It is possible to interactively configure `zap`. All you need to do is 

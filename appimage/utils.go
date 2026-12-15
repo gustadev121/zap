@@ -71,14 +71,24 @@ func List(zapConfig config.Store, index bool) ([]string, error) {
 	return apps, err
 }
 
-func Install(options types.InstallOptions, config config.Store) error {
+func Install(options types.InstallOptions, cfg config.Store) error {
 	var asset types.ZapDlAsset
 	var err error
 	var tmpTargetImagePath string
+	channel, err := config.ResolveChannel(options.Channel, cfg.Channel)
+	if err != nil {
+		return err
+	}
+	// Only persist an explicitly requested per-app channel; otherwise the app
+	// keeps inheriting the global default from config.ini.
+	appChannel := ""
+	if strings.TrimSpace(options.Channel) != "" {
+		appChannel = channel
+	}
 	sourceIdentifier := ""
 	sourceSlug := ""
 
-	indexFile := fmt.Sprintf("%s.json", path.Join(config.IndexStore, options.Executable))
+	indexFile := fmt.Sprintf("%s.json", path.Join(cfg.IndexStore, options.Executable))
 	logger.Debugf("Checking if %s exists", indexFile)
 
 	// check if the app is already installed
@@ -88,14 +98,14 @@ func Install(options types.InstallOptions, config config.Store) error {
 		return nil
 	}
 	if options.RemovePreviousVersions {
-		err := Remove(options.ToRemoveOptions(), config)
+		err := Remove(options.ToRemoveOptions(), cfg)
 		if err != nil {
 			return err
 		}
 	}
 
 	if options.FromGithub {
-		asset, err = index.GitHubSurveyUserReleases(options, config)
+		asset, err = index.GitHubSurveyUserReleases(options, cfg)
 		sourceSlug = options.From
 		sourceIdentifier = SourceGitHub
 		if err != nil {
@@ -104,7 +114,7 @@ func Install(options types.InstallOptions, config config.Store) error {
 	} else if options.From == "" {
 		sourceIdentifier = SourceZapIndex
 		sourceSlug = options.Name
-		asset, err = index.ZapSurveyUserReleases(options, config)
+		asset, err = index.ZapSurveyUserReleases(options, cfg)
 		if err != nil {
 			return err
 		}
@@ -145,9 +155,9 @@ func Install(options types.InstallOptions, config config.Store) error {
 
 	logger.Debugf("Connecting to %s", asset.Download)
 
-	targetAppImagePath := path.Join(config.LocalStore, asset.GetBaseName())
+	targetAppImagePath := path.Join(cfg.LocalStore, asset.GetBaseName())
 	if options.UpdateInplace {
-		file, err := os.CreateTemp(config.LocalStore, "temp*.AppImage")
+		file, err := os.CreateTemp(cfg.LocalStore, "temp*.AppImage")
 		if err != nil {
 			return err
 		}
@@ -202,14 +212,14 @@ func Install(options types.InstallOptions, config config.Store) error {
 			NewFilepath:   tmpTargetImagePath,
 			RemoveInPlace: options.UpdateInplace,
 		}
-		err = Remove(removeOptions, config)
+		err = Remove(removeOptions, cfg)
 		if err != nil {
 			panic(err)
 		}
 		targetAppImagePath = tmpTargetImagePath
 	}
 
-	app := &AppImage{Filepath: targetAppImagePath, Executable: options.Executable}
+	app := &AppImage{Filepath: targetAppImagePath, Executable: options.Executable, Channel: appChannel}
 	if options.Executable == "" {
 		app.Executable = options.Executable
 	}
@@ -222,14 +232,14 @@ func Install(options types.InstallOptions, config config.Store) error {
 		},
 	}
 
-	app.ExtractThumbnail(config.IconStore)
-	app.ProcessDesktopFile(config)
+	app.ExtractThumbnail(cfg.IconStore)
+	app.ProcessDesktopFile(cfg)
 
 	indexBytes, err := json.Marshal(*app)
 	if err != nil {
 		return err
 	}
-	indexFile = fmt.Sprintf("%s.json", path.Join(config.IndexStore, options.Executable))
+	indexFile = fmt.Sprintf("%s.json", path.Join(cfg.IndexStore, options.Executable))
 	logger.Debugf("Writing JSON index to %s", indexFile)
 	err = os.WriteFile(indexFile, indexBytes, 0644)
 	if err != nil {
@@ -249,8 +259,8 @@ func Install(options types.InstallOptions, config config.Store) error {
 		logger.Debugf("%s file exists. Attempting to find path", binFile)
 		binAbsPath, err := filepath.EvalSymlinks(binFile)
 		logger.Debugf("%s file is evaluated to %s", binFile, binAbsPath)
-		if err == nil && strings.HasPrefix(binAbsPath, config.LocalStore) {
-			// this link points to config.LocalStore, where all AppImages are stored
+		if err == nil && strings.HasPrefix(binAbsPath, cfg.LocalStore) {
+			// this link points to cfg.LocalStore, where all AppImages are stored
 			// I guess we need to remove them, no asking and all
 			// make sure we remove the file first to prevent conflicts in future
 			logger.Debugf("%s is a previously installed symlink because of zap. Attempting to remove it", binFile)
@@ -306,9 +316,10 @@ func Install(options types.InstallOptions, config config.Store) error {
 
 // Upgrade method helps to update multiple apps without asking users for manual input
 func Upgrade(cfg config.Store, silent bool, channel string) ([]string, error) {
-	effectiveChannel, err := config.ResolveChannel(channel, cfg.Channel)
-	if err != nil {
-		return nil, err
+	if strings.TrimSpace(channel) != "" {
+		if _, err := config.ParseChannel(channel); err != nil {
+			return nil, err
+		}
 	}
 
 	apps, err := List(cfg, false)
@@ -324,7 +335,9 @@ func Upgrade(cfg config.Store, silent bool, channel string) ([]string, error) {
 			Executable:  apps[i],
 			Silent:      silent,
 			SelectFirst: true,
-			Channel:     effectiveChannel,
+			// Leave empty when no flag was passed so each installed app
+			// can use its own saved channel before falling back to config.
+			Channel: channel,
 		}
 		_, err := update(options, cfg)
 
@@ -412,11 +425,11 @@ func UpdateInPlace(options types.InstallOptions, config config.Store, app *AppIm
 	return app, nil
 }
 
-func update(options types.Options, config config.Store) (*AppImage, error) {
+func update(options types.Options, cfg config.Store) (*AppImage, error) {
 	logger.Debugf("Bootstrapping updater for %s", options.Name)
 	app := &AppImage{}
 
-	indexFile := fmt.Sprintf("%s.json", path.Join(config.IndexStore, options.Executable))
+	indexFile := fmt.Sprintf("%s.json", path.Join(cfg.IndexStore, options.Executable))
 	logger.Debugf("Checking if %s exists", indexFile)
 	if !helpers.CheckIfFileExists(indexFile) {
 		fmt.Printf("%s is not installed \n", tui.Yellow(options.Executable))
@@ -432,6 +445,14 @@ func update(options types.Options, config config.Store) (*AppImage, error) {
 	err = json.Unmarshal(indexBytes, app)
 	if err != nil {
 		return app, err
+	}
+
+	// Explicit CLI flag overrides the app's saved channel; otherwise use
+	// the per-app default, falling back to the global config in the index
+	// lookup if both are empty.
+	effectiveChannel := options.Channel
+	if strings.TrimSpace(effectiveChannel) == "" {
+		effectiveChannel = app.Channel
 	}
 
 	if !options.UseAppImageUpdate || !checkIfUpdateInformationExists(app.Filepath) {
@@ -453,10 +474,10 @@ func update(options types.Options, config config.Store) (*AppImage, error) {
 				FromGithub:  true,
 				Silent:      options.Silent,
 				SelectFirst: options.SelectFirst,
-				Channel:     options.Channel,
+				Channel:     effectiveChannel,
 				DoNotFilter: options.DoNotFilter,
 			}
-			return funcToApply(installOptions, config, app)
+			return funcToApply(installOptions, cfg, app)
 
 		} else if app.Source.Identifier == SourceZapIndex {
 			logger.Debug("Fallback to zap index from appimage.github.io")
@@ -467,10 +488,10 @@ func update(options types.Options, config config.Store) (*AppImage, error) {
 				FromGithub:  false,
 				Silent:      options.Silent,
 				SelectFirst: options.SelectFirst,
-				Channel:     options.Channel,
+				Channel:     effectiveChannel,
 				DoNotFilter: options.DoNotFilter,
 			}
-			return funcToApply(installOptions, config, app)
+			return funcToApply(installOptions, cfg, app)
 
 		} else {
 			if options.Silent {
@@ -508,11 +529,19 @@ func update(options types.Options, config config.Store) (*AppImage, error) {
 	app.Filepath = newFileName
 	_ = os.Remove(app.IconPath)
 	_ = os.Remove(app.DesktopFile)
-	app.ExtractThumbnail(config.IconStore)
-	app.ProcessDesktopFile(config)
+	app.ExtractThumbnail(cfg.IconStore)
+	app.ProcessDesktopFile(cfg)
 
 	if err != nil {
 		return app, err
+	}
+
+	if strings.TrimSpace(options.Channel) != "" {
+		channel, err := config.ResolveChannel(options.Channel, cfg.Channel)
+		if err != nil {
+			return app, err
+		}
+		app.Channel = channel
 	}
 
 	logger.Debug("Saving new index as JSON")
