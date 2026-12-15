@@ -48,6 +48,7 @@ func installAppImageOptionsFromCLIContext(context *cli.Context) (types.InstallOp
 		DoNotFilter:            context.Bool("no-filter"),
 		Silent:                 context.Bool("silent"),
 		SelectFirst:            context.Bool("select-first"),
+		Yes:                    context.Bool("yes"),
 		Channel:                context.String("channel"),
 	}
 	logger.Debug(app)
@@ -70,6 +71,7 @@ func updateAppImageOptionsFromCLIContext(context *cli.Context) (types.Options, e
 		Silent:            context.Bool("silent"),
 		SelectFirst:       context.Bool("select-first"),
 		DoNotFilter:       context.Bool("no-filter"),
+		Yes:               context.Bool("yes"),
 	}, nil
 
 }

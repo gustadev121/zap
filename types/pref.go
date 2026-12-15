@@ -13,6 +13,7 @@ type Options struct {
 	UseAppImageUpdate bool
 	ForceRemove       bool
 	SelectFirst       bool
+	Yes               bool
 	Channel           string
 }
 
@@ -26,6 +27,7 @@ type InstallOptions struct {
 	Silent                 bool
 	UpdateInplace          bool
 	SelectFirst            bool
+	Yes                    bool
 	Channel                string
 }
 

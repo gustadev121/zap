@@ -229,7 +229,7 @@ func (appimage AppImage) ExtractDesktopFile() ([]byte, error) {
 
 // ProcessDesktopFile extracts the desktop file, adds appimage
 // specific keys, and updates them.
-func (appimage *AppImage) ProcessDesktopFile(cfg config.Store) {
+func (appimage *AppImage) ProcessDesktopFile(cfg config.Store, yes bool) {
 	// check if dependencies are present
 	if !commandExists("xdg-desktop-menu") {
 		logger.Fatal("Could not find 'xdg-desktop-menu' on your system. " +
@@ -266,15 +266,17 @@ func (appimage *AppImage) ProcessDesktopFile(cfg config.Store) {
 	}
 
 	if cfg.Integrate == config.IntegrateAsk {
-		integrateEnabled := false
-		integrateEnabledPrompt := &survey.Confirm{
-			Message: "Do you want to integrate this appimage?",
-			Help:    "This will create shortcuts, icons and desktop files for this appimage",
-		}
-		err = survey.AskOne(integrateEnabledPrompt, &integrateEnabled)
-		if err != nil {
-			logger.Warnf("Failed to ask prompt, %s", err)
-			return
+		integrateEnabled := yes
+		if !yes {
+			integrateEnabledPrompt := &survey.Confirm{
+				Message: "Do you want to integrate this appimage?",
+				Help:    "This will create shortcuts, icons and desktop files for this appimage",
+			}
+			err = survey.AskOne(integrateEnabledPrompt, &integrateEnabled)
+			if err != nil {
+				logger.Warnf("Failed to ask prompt, %s", err)
+				return
+			}
 		}
 		if !integrateEnabled {
 			// user has asked not to integrate the appimage explicitly

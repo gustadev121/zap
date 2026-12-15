@@ -142,7 +142,7 @@ func upgradeAppImageCliContextWrapper(context *cli.Context) error {
 		return err
 	}
 
-	_, err = appimage.Upgrade(*zapConfig, false, context.String("channel"))
+	_, err = appimage.Upgrade(*zapConfig, false, context.String("channel"), context.Bool("yes"))
 	if err != nil {
 		return err
 	}
@@ -174,7 +174,7 @@ func daemonCliContextWrapper(context *cli.Context) error {
 	}
 
 	daemon.Sync(func() ([]string, error) {
-		return appimage.Upgrade(*zapConfig, true, "")
+		return appimage.Upgrade(*zapConfig, true, "", true)
 	})
 	return err
 
@@ -213,15 +213,17 @@ func selfUpdateCliContextWrapper(c *cli.Context) error {
 	if !c.Bool("silent") {
 		// let the user know what is going to happen next
 		fmt.Println("Downloading latest version of zap")
-		confirmDownload := false
-		confirmDownloadPrompt := &survey.Confirm{
-			Message: "Proceed?",
-		}
-		err = survey.AskOne(confirmDownloadPrompt, &confirmDownload)
-		if err != nil {
-			return err
-		} else if !confirmDownload {
-			return errors.New("aborting on user request")
+		if !c.Bool("yes") {
+			confirmDownload := false
+			confirmDownloadPrompt := &survey.Confirm{
+				Message: "Proceed?",
+			}
+			err = survey.AskOne(confirmDownloadPrompt, &confirmDownload)
+			if err != nil {
+				return err
+			} else if !confirmDownload {
+				return errors.New("aborting on user request")
+			}
 		}
 	}
 

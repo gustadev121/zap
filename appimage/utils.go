@@ -141,15 +141,17 @@ func Install(options types.InstallOptions, cfg config.Store) error {
 	if !options.Silent {
 		// let the user know what is going to happen next
 		fmt.Printf("Downloading %s of size %s. \n", tui.Green(asset.Name), tui.Yellow(asset.Size))
-		confirmDownload := false
-		confirmDownloadPrompt := &survey.Confirm{
-			Message: "Proceed?",
-		}
-		err = survey.AskOne(confirmDownloadPrompt, &confirmDownload)
-		if err != nil {
-			return err
-		} else if !confirmDownload {
-			return errors.New("aborting on user request")
+		if !options.Yes {
+			confirmDownload := false
+			confirmDownloadPrompt := &survey.Confirm{
+				Message: "Proceed?",
+			}
+			err = survey.AskOne(confirmDownloadPrompt, &confirmDownload)
+			if err != nil {
+				return err
+			} else if !confirmDownload {
+				return errors.New("aborting on user request")
+			}
 		}
 	}
 
@@ -233,7 +235,7 @@ func Install(options types.InstallOptions, cfg config.Store) error {
 	}
 
 	app.ExtractThumbnail(cfg.IconStore)
-	app.ProcessDesktopFile(cfg)
+	app.ProcessDesktopFile(cfg, options.Yes)
 
 	indexBytes, err := json.Marshal(*app)
 	if err != nil {
@@ -315,7 +317,7 @@ func Install(options types.InstallOptions, cfg config.Store) error {
 }
 
 // Upgrade method helps to update multiple apps without asking users for manual input
-func Upgrade(cfg config.Store, silent bool, channel string) ([]string, error) {
+func Upgrade(cfg config.Store, silent bool, channel string, yes bool) ([]string, error) {
 	if strings.TrimSpace(channel) != "" {
 		if _, err := config.ParseChannel(channel); err != nil {
 			return nil, err
@@ -335,6 +337,7 @@ func Upgrade(cfg config.Store, silent bool, channel string) ([]string, error) {
 			Executable:  apps[i],
 			Silent:      silent,
 			SelectFirst: true,
+			Yes:         yes,
 			// Leave empty when no flag was passed so each installed app
 			// can use its own saved channel before falling back to config.
 			Channel: channel,
@@ -474,6 +477,7 @@ func update(options types.Options, cfg config.Store) (*AppImage, error) {
 				FromGithub:  true,
 				Silent:      options.Silent,
 				SelectFirst: options.SelectFirst,
+				Yes:         options.Yes,
 				Channel:     effectiveChannel,
 				DoNotFilter: options.DoNotFilter,
 			}
@@ -488,6 +492,7 @@ func update(options types.Options, cfg config.Store) (*AppImage, error) {
 				FromGithub:  false,
 				Silent:      options.Silent,
 				SelectFirst: options.SelectFirst,
+				Yes:         options.Yes,
 				Channel:     effectiveChannel,
 				DoNotFilter: options.DoNotFilter,
 			}
@@ -530,7 +535,7 @@ func update(options types.Options, cfg config.Store) (*AppImage, error) {
 	_ = os.Remove(app.IconPath)
 	_ = os.Remove(app.DesktopFile)
 	app.ExtractThumbnail(cfg.IconStore)
-	app.ProcessDesktopFile(cfg)
+	app.ProcessDesktopFile(cfg, options.Yes)
 
 	if err != nil {
 		return app, err

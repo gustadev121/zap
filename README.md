@@ -121,6 +121,12 @@ to install the latest version of Zoom.
 zap upgrade
 ```
 
+To skip the final download confirmation prompt (and integration prompt when set to ask), add `-y`:
+
+```bash
+zap upgrade -y
+```
+
 Upgrades automatically pick the newest matching release without prompting. Use `--channel` to choose a channel:
 
 ```bash

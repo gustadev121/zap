@@ -86,6 +86,11 @@ func main() {
 					Aliases: []string{"c"},
 					Usage:   "Release channel to pick from: stable (default), beta, nightly, or any",
 				},
+				&cli.BoolFlag{
+					Name:    "yes",
+					Aliases: []string{"y"},
+					Usage:   "Automatically answer yes to confirmation prompts",
+				},
 			},
 		},
 		{
@@ -126,6 +131,11 @@ func main() {
 					Aliases: []string{"c"},
 					Usage:   "Release channel to pick from: stable (default), beta, nightly, or any",
 				},
+				&cli.BoolFlag{
+					Name:    "yes",
+					Aliases: []string{"y"},
+					Usage:   "Automatically answer yes to confirmation prompts",
+				},
 			},
 		},
 		{
@@ -133,6 +143,13 @@ func main() {
 			Usage:  "Check for updates and update zap",
 			Action: selfUpdateCliContextWrapper,
 			Hidden: BuildSource != "github",
+			Flags: []cli.Flag{
+				&cli.BoolFlag{
+					Name:    "yes",
+					Aliases: []string{"y"},
+					Usage:   "Automatically answer yes to confirmation prompts",
+				},
+			},
 		},
 		{
 			Name:   "search",
@@ -148,6 +165,11 @@ func main() {
 					Name:    "channel",
 					Aliases: []string{"c"},
 					Usage:   "Release channel to pick from: stable (default), beta, nightly, or any",
+				},
+				&cli.BoolFlag{
+					Name:    "yes",
+					Aliases: []string{"y"},
+					Usage:   "Automatically answer yes to confirmation prompts",
 				},
 			},
 		},
