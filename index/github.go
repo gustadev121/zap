@@ -130,11 +130,26 @@ func GitHubSurveyUserReleases(options types.InstallOptions, cfg config.Store) (t
 			assets = append(assets, *release.Assets[i].Name)
 		}
 	}
+	if !options.DoNotFilter {
+		var filteredAssets []string
+		for _, name := range assets {
+			if helpers.HasArch(name) {
+				filteredAssets = append(filteredAssets, name)
+			}
+		}
+		if len(filteredAssets) > 0 {
+			assets = filteredAssets
+		}
+	}
 
+	defaultAsset := ""
+	if len(assets) > 0 {
+		defaultAsset = assets[0]
+	}
 	assetsUserResponse, err := helpers.InteractiveSurvey(helpers.InteractiveSurveyOptions{
 		Classifier: "asset",
 		Array:      assets,
-		Default:    assets[0],
+		Default:    defaultAsset,
 		Options:    options,
 	})
 	if err != nil {
