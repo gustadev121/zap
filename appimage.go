@@ -67,6 +67,9 @@ func updateAppImageOptionsFromCLIContext(context *cli.Context) (types.Options, e
 		UseAppImageUpdate: context.Bool("with-au"),
 		ForceRemove:       context.Bool("force-remove"),
 		Channel:           context.String("channel"),
+		Silent:            context.Bool("silent"),
+		SelectFirst:       context.Bool("select-first"),
+		DoNotFilter:       context.Bool("no-filter"),
 	}, nil
 
 }
