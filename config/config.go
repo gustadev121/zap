@@ -2,9 +2,11 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/AlecAivazis/survey/v2"
 	"github.com/srevinsaju/zap/daemon"
@@ -24,6 +26,7 @@ type Store struct {
 	ApplicationStore string
 	CustomIconTheme  bool
 	Integrate        string
+	Channel          string
 }
 
 const (
@@ -31,6 +34,38 @@ const (
 	IntegrateNever  = "no"
 	IntegrateAsk    = "ask"
 )
+
+const (
+	ChannelStable = "stable"
+	ChannelBeta   = "beta"
+	ChannelAny    = "any"
+)
+
+// ParseChannel validates and normalizes a release channel name.
+func ParseChannel(channel string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(channel)) {
+	case "", ChannelStable:
+		return ChannelStable, nil
+	case ChannelBeta, "prerelease", "pre-release":
+		return ChannelBeta, nil
+	case ChannelAny, "latest", "all":
+		return ChannelAny, nil
+	default:
+		return "", fmt.Errorf("invalid channel %q (expected stable, beta, or any)", channel)
+	}
+}
+
+// ResolveChannel returns the effective channel, preferring an explicit flag
+// value over the configured default.
+func ResolveChannel(flagValue string, configured string) (string, error) {
+	if strings.TrimSpace(flagValue) != "" {
+		return ParseChannel(flagValue)
+	}
+	if strings.TrimSpace(configured) != "" {
+		return ParseChannel(configured)
+	}
+	return ChannelStable, nil
+}
 
 func (store *Store) populateDefaults() {
 	localStore, err := xdg.DataFile("zap/v2")
@@ -49,6 +84,7 @@ func (store *Store) populateDefaults() {
 	store.ApplicationStore = applicationsStore
 	store.Version = 2
 	store.Integrate = IntegrateAsk
+	store.Channel = ChannelStable
 	store.Mirror = "https://g.srev.in/get-appimage/%s/core.json"
 	store.MirrorRoot = "https://g.srev.in/get-appimage"
 }
@@ -75,6 +111,9 @@ func (store *Store) migrate(newStore Store) {
 	if newStore.MirrorRoot != "" {
 		store.MirrorRoot = newStore.MirrorRoot
 	}
+	if newStore.Channel != "" {
+		store.Channel = newStore.Channel
+	}
 }
 
 func (store *Store) write(configPath string) error {
@@ -88,6 +127,7 @@ func (store *Store) write(configPath string) error {
 	zap.Key("LocalStore").SetValue(store.LocalStore)
 	zap.Key("CustomIconTheme").SetValue(strconv.FormatBool(store.CustomIconTheme))
 	zap.Key("Integrate").SetValue(store.Integrate)
+	zap.Key("Channel").SetValue(store.Channel)
 
 	logger.Debugf("Attempting to write INI v2 configuration into %s", configPath)
 	configFile, err := os.Create(configPath)
@@ -147,6 +187,7 @@ func NewZapConfig(configPath string) (*Store, error) {
 		ApplicationStore: configCore.Key("ApplicationStore").String(),
 		CustomIconTheme:  configCore.Key("CustomIconTheme").MustBool(),
 		Integrate:        configCore.Key("Integrate").String(),
+		Channel:          configCore.Key("Channel").String(),
 	}
 	defStore := &Store{}
 	defStore.populateDefaults()
@@ -242,6 +283,19 @@ func NewZapConfigInteractive(configPath string) (*Store, error) {
 	}
 
 	cfg.Integrate = integrate
+
+	channel := cfg.Channel
+	err = survey.AskOne(&survey.Select{
+		Message: "Which release channel should be used by default?",
+		Help:    "stable only selects stable releases, beta prefers prereleases, any selects the newest release",
+		Options: []string{ChannelStable, ChannelBeta, ChannelAny},
+		Default: cfg.Channel,
+	}, &channel)
+	if err != nil {
+		return nil, err
+	}
+
+	cfg.Channel = channel
 
 	logger.Debug(cfg)
 	err = cfg.write(configPath)

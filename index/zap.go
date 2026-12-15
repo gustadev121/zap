@@ -138,12 +138,44 @@ func GetZapReleases(executable string, config config.Store) (*types.ZapReleases,
 	return zapReleases, nil
 }
 
-func ZapSurveyUserReleases(options types.InstallOptions, config config.Store) (types.ZapDlAsset, error) {
+func filterZapReleasesByChannel(releases *types.ZapReleases, channel string) []string {
+	if channel == config.ChannelAny {
+		return releases.GetReleasesArray()
+	}
+
+	var matching, others []string
+	for i := 0; i < len(releases.Releases); i++ {
+		release, ok := releases.Releases[i]
+		if !ok {
+			continue
+		}
+		if (channel == config.ChannelStable && !release.PreRelease) ||
+			(channel == config.ChannelBeta && release.PreRelease) {
+			matching = append(matching, release.Tag)
+		} else {
+			others = append(others, release.Tag)
+		}
+	}
+
+	if len(matching) > 0 {
+		return matching
+	}
+	// If no release exists for the requested channel, fall back to the
+	// remaining releases rather than failing the installation/upgrade.
+	return others
+}
+
+func ZapSurveyUserReleases(options types.InstallOptions, cfg config.Store) (types.ZapDlAsset, error) {
 
 	asset := types.ZapDlAsset{}
 
+	channel, err := config.ResolveChannel(options.Channel, cfg.Channel)
+	if err != nil {
+		return asset, err
+	}
+
 	logger.Debugf("Fetching releases from api for %s", options.Name)
-	releases, err := GetZapReleases(options.Name, config)
+	releases, err := GetZapReleases(options.Name, cfg)
 	if err != nil {
 		return types.ZapDlAsset{}, err
 	}
@@ -153,7 +185,7 @@ func ZapSurveyUserReleases(options types.InstallOptions, config config.Store) (t
 	// let the user decide which version to install
 	releaseUserResponse, err := helpers.InteractiveSurvey(helpers.InteractiveSurveyOptions{
 		Classifier: "release",
-		Array:      releases.GetReleasesArray(),
+		Array:      filterZapReleasesByChannel(releases, channel),
 		Default:    releases.GetLatestRelease(),
 		Options:    options,
 	})

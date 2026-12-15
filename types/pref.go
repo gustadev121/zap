@@ -12,6 +12,8 @@ type Options struct {
 	Silent            bool
 	UseAppImageUpdate bool
 	ForceRemove       bool
+	SelectFirst       bool
+	Channel           string
 }
 
 type InstallOptions struct {
@@ -24,6 +26,7 @@ type InstallOptions struct {
 	Silent                 bool
 	UpdateInplace          bool
 	SelectFirst            bool
+	Channel                string
 }
 
 func (options InstallOptions) ToRemoveOptions() RemoveOptions {

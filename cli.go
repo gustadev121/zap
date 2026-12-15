@@ -134,7 +134,7 @@ func searchAppImagesCliContextWrapper(c *cli.Context) error {
 	return err
 }
 
-func upgradeAppImageCliContextWrapper(_ *cli.Context) error {
+func upgradeAppImageCliContextWrapper(context *cli.Context) error {
 
 	zapConfigPath := config.GetPath()
 	zapConfig, err := config.NewZapConfig(zapConfigPath)
@@ -142,7 +142,7 @@ func upgradeAppImageCliContextWrapper(_ *cli.Context) error {
 		return err
 	}
 
-	_, err = appimage.Upgrade(*zapConfig, false)
+	_, err = appimage.Upgrade(*zapConfig, false, context.String("channel"))
 	if err != nil {
 		return err
 	}
@@ -174,7 +174,7 @@ func daemonCliContextWrapper(context *cli.Context) error {
 	}
 
 	daemon.Sync(func() ([]string, error) {
-		return appimage.Upgrade(*zapConfig, true)
+		return appimage.Upgrade(*zapConfig, true, "")
 	})
 	return err
 

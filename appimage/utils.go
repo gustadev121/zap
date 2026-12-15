@@ -305,8 +305,13 @@ func Install(options types.InstallOptions, config config.Store) error {
 }
 
 // Upgrade method helps to update multiple apps without asking users for manual input
-func Upgrade(config config.Store, silent bool) ([]string, error) {
-	apps, err := List(config, false)
+func Upgrade(cfg config.Store, silent bool, channel string) ([]string, error) {
+	effectiveChannel, err := config.ResolveChannel(channel, cfg.Channel)
+	if err != nil {
+		return nil, err
+	}
+
+	apps, err := List(cfg, false)
 	var updatedApps []string
 	if err != nil {
 		return updatedApps, err
@@ -315,11 +320,13 @@ func Upgrade(config config.Store, silent bool) ([]string, error) {
 		appsFormatted := fmt.Sprintf("[%s]", apps[i])
 		fmt.Printf("%s%s Checking for updates\n", tui.Blue("[update]"), tui.Yellow(appsFormatted))
 		options := types.Options{
-			Name:       apps[i],
-			Executable: apps[i],
-			Silent:     silent,
+			Name:        apps[i],
+			Executable:  apps[i],
+			Silent:      silent,
+			SelectFirst: true,
+			Channel:     effectiveChannel,
 		}
-		_, err := update(options, config)
+		_, err := update(options, cfg)
 
 		if err != nil {
 			if err.Error() == "up-to-date" {
@@ -440,22 +447,28 @@ func update(options types.Options, config config.Store) (*AppImage, error) {
 		if app.Source.Identifier == SourceGitHub {
 			logger.Debug("Fallback to GitHub API call from installation method")
 			installOptions := types.InstallOptions{
-				Name:       app.Executable,
-				From:       app.Source.Meta.Slug,
-				Executable: strings.Trim(app.Executable, " "),
-				FromGithub: true,
-				Silent:     options.Silent,
+				Name:        app.Executable,
+				From:        app.Source.Meta.Slug,
+				Executable:  strings.Trim(app.Executable, " "),
+				FromGithub:  true,
+				Silent:      options.Silent,
+				SelectFirst: options.SelectFirst,
+				Channel:     options.Channel,
+				DoNotFilter: options.DoNotFilter,
 			}
 			return funcToApply(installOptions, config, app)
 
 		} else if app.Source.Identifier == SourceZapIndex {
 			logger.Debug("Fallback to zap index from appimage.github.io")
 			installOptions := types.InstallOptions{
-				Name:       app.Executable,
-				From:       "",
-				Executable: strings.Trim(app.Executable, " "),
-				FromGithub: false,
-				Silent:     options.Silent,
+				Name:        app.Executable,
+				From:        "",
+				Executable:  strings.Trim(app.Executable, " "),
+				FromGithub:  false,
+				Silent:      options.Silent,
+				SelectFirst: options.SelectFirst,
+				Channel:     options.Channel,
+				DoNotFilter: options.DoNotFilter,
 			}
 			return funcToApply(installOptions, config, app)
 

@@ -121,6 +121,16 @@ to install the latest version of Zoom.
 zap upgrade
 ```
 
+Upgrades automatically pick the newest matching release without prompting. Use `--channel` to choose a channel:
+
+```bash
+zap upgrade --channel stable   # only stable releases (default)
+zap upgrade --channel beta     # prefers prerelease/beta builds
+zap upgrade --channel any      # newest release regardless of prerelease status
+```
+
+The default channel can also be configured during `zap init` or with `Channel=` in `config.ini`.
+
 
 #### Configuration ⚙️
 It is possible to interactively configure `zap`. All you need to do is 

@@ -81,6 +81,11 @@ func main() {
 					Name:  "no-filter",
 					Usage: "Show all appimages regardless of architecture",
 				},
+				&cli.StringFlag{
+					Name:    "channel",
+					Aliases: []string{"c"},
+					Usage:   "Release channel to pick from: stable (default), beta, or any",
+				},
 			},
 		},
 		{
@@ -116,6 +121,11 @@ func main() {
 					Name:  "no-filter",
 					Usage: "Show all appimages regardless of architecture",
 				},
+				&cli.StringFlag{
+					Name:    "channel",
+					Aliases: []string{"c"},
+					Usage:   "Release channel to pick from: stable (default), beta, or any",
+				},
 			},
 		},
 		{
@@ -133,6 +143,13 @@ func main() {
 			Name:   "upgrade",
 			Usage:  "Updates all AppImages",
 			Action: upgradeAppImageCliContextWrapper,
+			Flags: []cli.Flag{
+				&cli.StringFlag{
+					Name:    "channel",
+					Aliases: []string{"c"},
+					Usage:   "Release channel to pick from: stable (default), beta, or any",
+				},
+			},
 		},
 		{
 			Name:   "remove",

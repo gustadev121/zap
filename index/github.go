@@ -30,8 +30,39 @@ func getAsset(assets []*github.ReleaseAsset, name string) *github.ReleaseAsset {
 	return nil
 }
 
-func GitHubSurveyUserReleases(options types.InstallOptions, config config.Store) (types.ZapDlAsset, error) {
+func filterGitHubReleasesByChannel(releases []*github.RepositoryRelease, channel string) []*github.RepositoryRelease {
+	if channel == config.ChannelAny {
+		return releases
+	}
+
+	var matching, others []*github.RepositoryRelease
+	for _, release := range releases {
+		if release == nil {
+			continue
+		}
+		if (channel == config.ChannelStable && !release.GetPrerelease()) ||
+			(channel == config.ChannelBeta && release.GetPrerelease()) {
+			matching = append(matching, release)
+		} else {
+			others = append(others, release)
+		}
+	}
+
+	if len(matching) > 0 {
+		return matching
+	}
+	// If no release exists for the requested channel, fall back to the
+	// remaining releases rather than failing the installation/upgrade.
+	return others
+}
+
+func GitHubSurveyUserReleases(options types.InstallOptions, cfg config.Store) (types.ZapDlAsset, error) {
 	var asset types.ZapDlAsset
+
+	channel, err := config.ResolveChannel(options.Channel, cfg.Channel)
+	if err != nil {
+		return asset, err
+	}
 
 	logger.Debugf("Creating github client")
 	client := github.NewClient(nil)
@@ -45,6 +76,8 @@ func GitHubSurveyUserReleases(options types.InstallOptions, config config.Store)
 	if err != nil {
 		return asset, err
 	}
+
+	releases = filterGitHubReleasesByChannel(releases, channel)
 
 	var tags []string
 	for k := range releases {
