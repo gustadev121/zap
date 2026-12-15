@@ -159,8 +159,7 @@ func (appimage AppImage) Extract(dir string, relPath string) string {
 	cmd := exec.Command(appimage.Filepath, "--appimage-extract", relPath)
 	cmd.Dir = dir
 
-	err := cmd.Run()
-	output, _ := cmd.Output()
+	output, err := cmd.CombinedOutput()
 	logger.Debug(string(output))
 	if err != nil {
 		logger.Debugf("%s --appimage-extract %s failed with %s.", appimage.Filepath, relPath, err)
@@ -173,7 +172,11 @@ func (appimage AppImage) Extract(dir string, relPath string) string {
 		panic(err)
 	}
 	if len(paths) == 0 {
-		logger.Fatal("Could not find any file matching pattern", relPath)
+		// Not every AppImage ships a file matching the requested path
+		// (for example, .DirIcon is optional). Let the caller handle the
+		// missing file instead of aborting the whole installation.
+		logger.Debugf("Could not find any file matching pattern %s", relPath)
+		return ""
 	}
 	dirIcon = paths[0]
 
@@ -282,8 +285,10 @@ func (appimage *AppImage) ProcessDesktopFile(cfg config.Store) {
 	desktopEntry.Key("X-Zap-Id").SetValue(appimage.Executable)
 
 	// This does patch https://github.com/srevinsaju/zap/issues/92
-	// but, we use zap's saved icon for custom icon theme
-	if cfg.CustomIconTheme {
+	// but, we use zap's saved icon for custom icon theme.
+	// Fall back to the desktop file's icon if no thumbnail could be extracted
+	// from the AppImage.
+	if cfg.CustomIconTheme || appimage.IconPath == "" {
 		desktopEntry.Key("Icon").SetValue(appImageIcon)
 	} else {
 		desktopEntry.Key("Icon").SetValue(appimage.IconPath)
