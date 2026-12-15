@@ -30,30 +30,52 @@ func getAsset(assets []*github.ReleaseAsset, name string) *github.ReleaseAsset {
 	return nil
 }
 
+func isNightlyGitHubRelease(release *github.RepositoryRelease) bool {
+	name := strings.ToLower(release.GetTagName() + " " + release.GetName())
+	return strings.Contains(name, "nightly")
+}
+
 func filterGitHubReleasesByChannel(releases []*github.RepositoryRelease, channel string) []*github.RepositoryRelease {
 	if channel == config.ChannelAny {
 		return releases
 	}
 
-	var matching, others []*github.RepositoryRelease
+	var stable, beta, nightly []*github.RepositoryRelease
 	for _, release := range releases {
 		if release == nil {
 			continue
 		}
-		if (channel == config.ChannelStable && !release.GetPrerelease()) ||
-			(channel == config.ChannelBeta && release.GetPrerelease()) {
-			matching = append(matching, release)
-		} else {
-			others = append(others, release)
+		switch {
+		case isNightlyGitHubRelease(release):
+			nightly = append(nightly, release)
+		case release.GetPrerelease():
+			beta = append(beta, release)
+		default:
+			stable = append(stable, release)
 		}
 	}
 
-	if len(matching) > 0 {
-		return matching
+	switch channel {
+	case config.ChannelStable:
+		if len(stable) > 0 {
+			return stable
+		}
+	case config.ChannelBeta:
+		if len(beta) > 0 {
+			return beta
+		}
+	case config.ChannelNightly:
+		if len(nightly) > 0 {
+			return nightly
+		}
+		if len(beta) > 0 {
+			return beta
+		}
 	}
+
 	// If no release exists for the requested channel, fall back to the
 	// remaining releases rather than failing the installation/upgrade.
-	return others
+	return releases
 }
 
 func GitHubSurveyUserReleases(options types.InstallOptions, cfg config.Store) (types.ZapDlAsset, error) {

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"runtime"
 	"strconv"
+	"strings"
 
 	"github.com/buger/jsonparser"
 	"github.com/srevinsaju/zap/config"
@@ -143,26 +144,43 @@ func filterZapReleasesByChannel(releases *types.ZapReleases, channel string) []s
 		return releases.GetReleasesArray()
 	}
 
-	var matching, others []string
+	var stable, beta, nightly []string
 	for i := 0; i < len(releases.Releases); i++ {
 		release, ok := releases.Releases[i]
 		if !ok {
 			continue
 		}
-		if (channel == config.ChannelStable && !release.PreRelease) ||
-			(channel == config.ChannelBeta && release.PreRelease) {
-			matching = append(matching, release.Tag)
-		} else {
-			others = append(others, release.Tag)
+		switch {
+		case strings.Contains(strings.ToLower(release.Tag), "nightly"):
+			nightly = append(nightly, release.Tag)
+		case release.PreRelease:
+			beta = append(beta, release.Tag)
+		default:
+			stable = append(stable, release.Tag)
 		}
 	}
 
-	if len(matching) > 0 {
-		return matching
+	switch channel {
+	case config.ChannelStable:
+		if len(stable) > 0 {
+			return stable
+		}
+	case config.ChannelBeta:
+		if len(beta) > 0 {
+			return beta
+		}
+	case config.ChannelNightly:
+		if len(nightly) > 0 {
+			return nightly
+		}
+		if len(beta) > 0 {
+			return beta
+		}
 	}
+
 	// If no release exists for the requested channel, fall back to the
 	// remaining releases rather than failing the installation/upgrade.
-	return others
+	return releases.GetReleasesArray()
 }
 
 func ZapSurveyUserReleases(options types.InstallOptions, cfg config.Store) (types.ZapDlAsset, error) {

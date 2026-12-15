@@ -36,9 +36,10 @@ const (
 )
 
 const (
-	ChannelStable = "stable"
-	ChannelBeta   = "beta"
-	ChannelAny    = "any"
+	ChannelStable  = "stable"
+	ChannelBeta    = "beta"
+	ChannelNightly = "nightly"
+	ChannelAny     = "any"
 )
 
 // ParseChannel validates and normalizes a release channel name.
@@ -48,10 +49,12 @@ func ParseChannel(channel string) (string, error) {
 		return ChannelStable, nil
 	case ChannelBeta, "prerelease", "pre-release":
 		return ChannelBeta, nil
+	case ChannelNightly, "dev", "development":
+		return ChannelNightly, nil
 	case ChannelAny, "latest", "all":
 		return ChannelAny, nil
 	default:
-		return "", fmt.Errorf("invalid channel %q (expected stable, beta, or any)", channel)
+		return "", fmt.Errorf("invalid channel %q (expected stable, beta, nightly, or any)", channel)
 	}
 }
 
@@ -287,8 +290,8 @@ func NewZapConfigInteractive(configPath string) (*Store, error) {
 	channel := cfg.Channel
 	err = survey.AskOne(&survey.Select{
 		Message: "Which release channel should be used by default?",
-		Help:    "stable only selects stable releases, beta prefers prereleases, any selects the newest release",
-		Options: []string{ChannelStable, ChannelBeta, ChannelAny},
+		Help:    "stable selects stable releases, beta prefers prereleases, nightly prefers nightly builds, any selects the newest release",
+		Options: []string{ChannelStable, ChannelBeta, ChannelNightly, ChannelAny},
 		Default: cfg.Channel,
 	}, &channel)
 	if err != nil {

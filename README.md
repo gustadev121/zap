@@ -126,8 +126,11 @@ Upgrades automatically pick the newest matching release without prompting. Use `
 ```bash
 zap upgrade --channel stable   # only stable releases (default)
 zap upgrade --channel beta     # prefers prerelease/beta builds
+zap upgrade --channel nightly  # prefers nightly-tagged builds
 zap upgrade --channel any      # newest release regardless of prerelease status
 ```
+
+Nightly releases are detected when the release tag or name contains `nightly` (for example `nightly`, `v2.0.0-nightly.20261215`), or when a Zap index release tag contains `nightly`. If an app has no nightly build, the nightly channel falls back to prereleases and then the available releases.
 
 The default channel can also be configured during `zap init` or with `Channel=` in `config.ini`.
 

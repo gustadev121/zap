@@ -84,7 +84,7 @@ func main() {
 				&cli.StringFlag{
 					Name:    "channel",
 					Aliases: []string{"c"},
-					Usage:   "Release channel to pick from: stable (default), beta, or any",
+					Usage:   "Release channel to pick from: stable (default), beta, nightly, or any",
 				},
 			},
 		},
@@ -124,7 +124,7 @@ func main() {
 				&cli.StringFlag{
 					Name:    "channel",
 					Aliases: []string{"c"},
-					Usage:   "Release channel to pick from: stable (default), beta, or any",
+					Usage:   "Release channel to pick from: stable (default), beta, nightly, or any",
 				},
 			},
 		},
@@ -147,7 +147,7 @@ func main() {
 				&cli.StringFlag{
 					Name:    "channel",
 					Aliases: []string{"c"},
-					Usage:   "Release channel to pick from: stable (default), beta, or any",
+					Usage:   "Release channel to pick from: stable (default), beta, nightly, or any",
 				},
 			},
 		},
